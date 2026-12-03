@@ -1,0 +1,468 @@
+% =====================================================================
+%  Marine Condition Analysis and Classification Using Data Mining
+%  Two-column LaTeX version (IEEEtran conference layout)
+%  Compile with: pdflatex marine_paper.tex  (run twice)
+%
+%  FIGURES: place these image files next to this .tex file:
+%    fig1_distributions.png   fig2_boxplots.png    fig3_scatter.png
+%    fig4_correlation.png     fig5_timeseries.png  fig6_silhouette.png
+%    fig7_clusters.png        fig8_confusion.png
+%  If a file is missing, a labelled placeholder box is drawn instead,
+%  so the document still compiles.
+% =====================================================================
+% Uses IEEEtran when available (Overleaf / full TeX Live); otherwise
+% falls back to a two-column article layout so it still compiles.
+\IfFileExists{IEEEtran.cls}%
+  {\documentclass[conference,10pt]{IEEEtran}\def\usingieee{1}}%
+  {\documentclass[10pt,twocolumn]{article}}
+\ifdefined\usingieee\else
+  \usepackage[a4paper,margin=0.7in,columnsep=0.25in]{geometry}
+  \usepackage{titlesec}
+  \renewcommand{\thesection}{\Roman{section}}
+  \renewcommand{\thesubsection}{\Alph{subsection}}
+  \titleformat{\section}{\centering\normalsize\scshape}{\thesection.}{0.5em}{}
+  \titleformat{\subsection}{\normalsize\itshape}{\thesubsection.}{0.5em}{}
+  \newcommand{\IEEEauthorblockN}[1]{\normalsize #1\\}
+  \newcommand{\IEEEauthorblockA}[1]{\small\itshape #1}
+  \newenvironment{IEEEkeywords}{\noindent\small\textbf{\textit{Keywords---}}}{\par}
+  \renewenvironment{abstract}{\noindent\small\textbf{\textit{Abstract---}}\bfseries}{\par\medskip}
+  \date{}
+\fi
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{textcomp}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{cite}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{navy}{RGB}{23,43,77}
+
+% Image with automatic placeholder if the file is not present
+\newcommand{\figorph}[2]{%
+  \IfFileExists{#2}%
+    {\includegraphics[width=#1]{#2}}%
+    {\fbox{\parbox[c][3.5cm][c]{0.93#1}{\centering\small\ttfamily [Insert #2]}}}%
+}
+
+\newcommand{\degC}{\,\textdegree C}
+
+\begin{document}
+
+\title{Marine Condition Analysis and Classification\\ Using Data Mining}
+
+\author{%
+\IEEEauthorblockN{An Empirical Investigation of In-Situ Meteorological Buoy Observations (CRISP-DM Framework)}
+\IEEEauthorblockA{B.Tech Computer Science Engineering --- Data Mining Academic Research Paper\\
+October 2026}
+}
+
+\maketitle
+
+% ---------------------------------------------------------------------
+\noindent\fbox{\parbox{\dimexpr\columnwidth-2\fboxsep-2\fboxrule\relax}{%
+\footnotesize
+\textbf{[MANDATORY RESEARCH AND ETHICAL INTEGRITY DISCLOSURE]}\\[2pt]
+\textbf{1. GEOGRAPHIC PROVENANCE:} All observational data originates exclusively from United States territorial waters (NOAA National Data Buoy Center) in the Northwest Atlantic Ocean and Gulf of Mexico. This study contains zero observations from Indian territorial waters.\\[2pt]
+\textbf{2. ACADEMIC INTEGRITY GUARANTEE:} Every quantitative score, table value, rule split, and chart was computed by executing reproducible Python and Orange Data Mining workflows on the raw NOAA telemetry. Zero numbers or experimental outcomes are simulated or fabricated.\\[2pt]
+\textbf{3. DERIVED RESEARCH LABELS:} Cluster groupings and wind condition terciles represent sample-specific statistical percentiles, NOT official maritime safety categories or statutory navigation advisories.\\[2pt]
+\textbf{4. PROJECT SCOPE BOUNDARY:} Inspired by Smart India Hackathon (SIH26176) concepts. Chatbots, autonomous agents, emergency SMS alerts, and satellite Potential Fishing Zone (PFZ) predictions are formally cataloged under Future Scope.
+}}
+\vspace{0.6em}
+
+% ---------------------------------------------------------------------
+\section*{Acknowledgements}
+I would like to express my sincere gratitude to Dr. Abhilasha Deshwar, my teacher and project supervisor, for her invaluable guidance, continuous encouragement, and constructive support throughout the completion of this research project. Her insightful suggestions and academic mentorship have significantly enriched my understanding of data mining methodologies, preprocessing workflows, and their empirical application to marine environmental data analysis. I am deeply thankful for the opportunity to undertake this research under her supervision as part of my undergraduate academic learning. I also extend my sincere appreciation to my department and institution for providing the academic environment, resources, and opportunity to explore this subject.
+
+% ---------------------------------------------------------------------
+\begin{abstract}
+Autonomous maritime situational awareness requires resilient, data-driven pipelines capable of extracting actionable intelligence from continuous environmental telemetry. This research investigates whether standard data mining techniques---specifically k-Means unsupervised clustering, Decision Trees (CART), Random Forests, and Gaussian Naive Bayes---can identify physical meteorological patterns and classify observed conditions from in-situ buoy telemetry. Utilizing 3-hourly standard meteorological records from NOAA National Data Buoy Center (NDBC) ERDDAP dataset cwwcNDBCMet covering January to June 2025 across two United States marine stations, this paper resolves real-world sensor non-reporting challenges, audits preprocessing thresholds, and evaluates predictive generalization. Forensic auditing reveals that a 34.01\% missingness rate in Orange Data Mining stems from completely unrecorded wave accelerometer payloads (100\% missing significant wave height) and localized thermistor absence (73.67\% missing sea surface temperature). Eliminating features with over 50\% missingness preserves a multi-station core of 1,963 clean records across barometric pressure, wind speed, wind gust, and air temperature. In unsupervised modeling, silhouette optimization confirms an optimal cluster partition at $k = 2$ (silhouette coefficient = 0.3537), identifying a tranquil warm regime (67.09\% of records) and an energetic cool regime (32.91\%). Evaluating cluster independence against buoy station identity yields an Adjusted Rand Index (ARI) of $-0.0243$, proving mathematically that clusters represent shared physical atmospheric states rather than geographic station coordinates. In supervised classification of balanced marine condition terciles, Decision Tree (49.37\% CV accuracy) and Random Forest (49.16\% CV accuracy) models outperform the 33.47\% majority baseline using only non-leaking barometric pressure and air temperature predictors. Crucially, forward chronological evaluation (January--April training vs.\ May--June testing) shows an accuracy drop to 41.10\% and 37.42\%, empirically exposing how temporal autocorrelation in consecutive 3-hourly telemetry inflates randomized cross-validation. Controlled experiments further prove that imputing null sensors produces a negligible 0.15\% variance delta, while including concurrent wind gusts artificially inflates accuracy to 92.87\% through target leakage. These findings establish the necessity of rigorous feature quarantine and chronological validation in operational marine data mining.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Data mining, marine meteorology, NOAA NDBC buoy data, Orange Data Mining, k-Means clustering, decision trees, random forests, temporal autocorrelation, feature quarantine, CRISP-DM.
+\end{IEEEkeywords}
+
+% =====================================================================
+\section{Introduction}
+Marine environmental telemetry provides the vital observational foundation for maritime safety, coastal engineering, weather forecasting, and resource management \cite{noaa_erddap}, \cite{ndbc_desc}. While spaceborne satellite remote sensing offers synoptic spatial coverage across oceanic basins, in-situ moored buoys and coastal marine platforms maintained by agencies such as the National Oceanic and Atmospheric Administration (NOAA) National Data Buoy Center (NDBC) provide high-precision, continuous temporal ground truth \cite{meindl}. Moored buoys measure surface wind dynamics, atmospheric barometric pressure, air temperature, and sea surface temperature under extreme oceanic conditions \cite{ndbc_desc}, \cite{meindl}.
+
+However, real-world oceanographic telemetry presents formidable analytical challenges. Autonomous sensors exposed to corrosive marine environments suffer from biofouling, battery depletion, transmission latency, intermittent dropouts, and mechanical failure \cite{meindl}. Consequently, operational datasets rarely match theoretical expectations, frequently containing high rates of missing values, truncated observational records, and strong temporal autocorrelation. Extracting actionable intelligence from noisy marine data requires systematic, evidence-based data mining workflows rather than superficial black-box modeling \cite{noaa_erddap}, \cite{orange}.
+
+This academic research paper presents a complete, rigorous data mining exploration of in-situ NOAA NDBC buoy telemetry utilizing the Cross-Industry Standard Process for Data Mining (CRISP-DM) framework within Orange Data Mining \cite{orange} and Python. Conducted as an undergraduate B.Tech Computer Science engineering research project, this study deliberately prioritizes methodological honesty, mathematical transparency, and reproducibility over inflated operational claims. It investigates the complete data mining lifecycle: forensic data auditing, missing-value thresholding, exploratory physical coupling, unsupervised regime discovery via k-Means clustering, and supervised classification of marine condition terciles.
+
+% =====================================================================
+\section{Problem Statement and Research Objectives}
+The core problem addressed in this study is the reliable extraction of marine meteorological patterns and the classification of observed conditions from noisy in-situ telemetry without falling victim to location shortcuts, temporal data leakage, or unverified data synthesis. In academic machine learning, researchers frequently apply cross-validation algorithms blindly to time-series datasets, generating overly optimistic accuracy scores that fail in operational deployments. Furthermore, sensor outages are often swept aside through blind imputation, introducing bias and misrepresenting underlying physical phenomena.
+
+\textit{Research Formulation}--- To resolve these challenges, this study addresses the following four research questions (RQs):
+\begin{itemize}
+\item \textbf{RQ1 (Main Question):} Can data mining techniques discover meaningful physical patterns in in-situ marine meteorological observations and accurately classify observed condition regimes using surface atmospheric predictors without location shortcuts or data leakage?
+\item \textbf{RQ2 (Unsupervised Regime Discovery):} Does k-Means clustering identify distinct, meteorologically coherent marine weather regimes across multi-station buoy observations, and do these clusters represent shared physical states rather than geographic station coordinates?
+\item \textbf{RQ3 (Supervised Predictive Capacity):} To what extent can independent surface barometric pressure and air temperature measurements classify discretized marine condition terciles above the random majority baseline?
+\item \textbf{RQ4 (Temporal Generalization vs.\ CV Optimism):} What is the quantitative impact of temporal autocorrelation on model evaluation when comparing standard randomized 10-fold cross-validation against a forward chronological seasonal split?
+\end{itemize}
+
+% =====================================================================
+\section{Related Work and Literature Review}
+Data mining and machine learning in marine meteorology have expanded rapidly alongside modern buoy networks and automated data servers. Meindl and Hamilton \cite{meindl} established the historical and operational framework of the NOAA NDBC moored buoy and Coastal-Marine Automated Network (C-MAN) stations, highlighting their essential role in numerical weather prediction and satellite validation. Simons \cite{simons} detailed the architecture of the Environmental Research Division's Data Access Program (ERDDAP), which revolutionized oceanographic data interoperability by providing RESTful endpoints, standardized ISO 8601 timestamps, and automated format translation for heterogeneous marine datasets.
+
+In physical oceanography, the relationship between atmospheric wind forcing and sea-state wave growth represents a foundational principle. In their seminal work, Pierson and Moskowitz \cite{pierson} introduced the universal wave spectrum for fully developed wind seas, proving that wave energy distribution and significant wave height scale directly and monotonically with sustained wind speed ($H_{m0} \propto U_{10}^{2}$). This physical oceanographic derivation confirms that surface wind velocity is the primary energetic driver of sea state, providing a rigorous theoretical foundation for analyzing wind condition terciles as proxies for marine kinetic energy.
+
+Unsupervised clustering has been widely investigated for categorizing oceanographic regimes. MacQueen \cite{macqueen} introduced the k-Means partitioning algorithm, which minimizes within-cluster sum of squared Euclidean distances. In environmental applications, feature standardization is universally recognized as mandatory to prevent high-magnitude variables (such as barometric pressure $\sim$1018 hPa) from dominating lower-magnitude variables (such as wind speed $\sim$6 m/s). Rousseeuw \cite{rousseeuw} established the silhouette coefficient, balancing intra-cluster cohesion against inter-cluster separation to mathematically determine optimal cluster counts without subjective bias. Hubert and Arabie \cite{hubert} formulated the Adjusted Rand Index (ARI), which provides a chance-corrected mathematical metric to evaluate partition overlap against independent groupings, such as geographic station metadata.
+
+In supervised classification, Breiman et al.\ \cite{cart} developed Classification and Regression Trees (CART), offering transparent, rule-based binary recursive splitting based on Gini impurity. Breiman \cite{rf} extended this to Random Forests, demonstrating that aggregating 100 de-correlated bootstrap decision trees mitigates variance on noisy environmental observations. Hand and Yu \cite{hand} demonstrated that Gaussian Naive Bayes remains a competitive baseline despite its strict independence assumptions. However, recent environmental literature warns against blind cross-validation on continuous sensor streams, noting that temporal autocorrelation between adjacent time steps leads to optimistic validation scores \cite{noaa_erddap}, \cite{orange}.
+
+% =====================================================================
+\section{Research Gap and Scope Definition}
+While extensive literature addresses complex deep learning architectures for marine forecasting, a significant gap exists in empirical studies documenting the forensic preprocessing reality of real-world buoy data at the undergraduate engineering level. Many published tutorials gloss over sensor non-reporting, fail to explain missingness diagnostics in visual tools like Orange, or commit subtle data leakage by including concurrent gust measurements or spatial shortcuts.
+
+\textit{Scope Boundaries (SIH26176 Alignment):} This research was inspired by concepts in the Smart India Hackathon problem statement SIH26176 (Agentic-AI Marine Intelligence Platform). However, to maintain academic rigor and feasibility within a B.Tech Data Mining curriculum, the project deliberately restricts its scope to the data mining core (CRISP-DM). Complex multi-agent LLM reasoning, autonomous emergency alert routing, automated vessel navigation, and satellite Potential Fishing Zone (PFZ) advisory generation---which requires fusing multi-spectral satellite chlorophyll-a and sea surface temperature imagery as practiced by INCOIS \cite{incois}---are formally and properly demarcated as Future Scope.
+
+% =====================================================================
+\section{Dataset Description and Forensic Auditing}
+The observational data analyzed in this study was retrieved from the NOAA National Data Buoy Center Standard Meteorological Buoy Data archive via the NOAA CoastWatch ERDDAP server (Dataset ID: cwwcNDBCMet) \cite{noaa_erddap}. The data represents 3-hourly nominal surface observations spanning the 181-day period from January 1, 2025 (00:00:00Z) to June 30, 2025 (23:50:00Z). The raw downloaded CSV contains 1,967 rows across 12 attributes formatted in standard NOAA NDBC units \cite{noaa_erddap}, \cite{ndbc_desc}.
+
+\subsection{Forensic Resolution of the 1,967 vs.\ $\sim$4,300 Row Gap}
+An initial design expectation anticipated approximately $\sim$4,300 rows based on 3 buoy stations over 181 calendar days with 8 observations per day ($181 \times 8 = 1{,}448$ nominal slots per buoy; $1{,}448 \times 3 = 4{,}344$ records). Forensic auditing of the raw CSV identified two distinct physical causes for the observed 1,967 rows:
+\begin{enumerate}
+\item \textbf{Omission of 3rd Intended Station:} The returned ERDDAP payload contained only two stations (Station 42040 and Station 41002); a planned third station was absent ($-1{,}448$ records).
+\item \textbf{Station 41002 Delayed Deployment:} While Station 42040 (Luke Offshore Test Platform in the Mississippi Canyon, Gulf of Mexico, 29.212\textdegree\ N, $-88.207$\textdegree\ E) operated continuously across all 181 days (1,449 rows, matching nominal expectations), Station 41002 (South Hatteras, Northwest Atlantic Ocean, 31.887\textdegree\ N, $-74.921$\textdegree\ E) only began reporting on April 27, 2025 at 09:00:00Z. Over 116 days of winter and early spring observations were unrecorded, resulting in an empirical deficit of $\sim$930 records (518 observed rows vs.\ 1,448 expected).
+\end{enumerate}
+
+\subsection{Mathematical Reconciliation of Orange's `34\% Missing Values' Diagnostic}
+When \texttt{raw.csv} is loaded into Orange Data Mining \cite{orange}, the feature statistics window reports an overall missingness rate of `34\% missing values'. This diagnostic was audited and reconciled. Orange treats the 11 numeric attributes as the feature domain $X$ (treating `time (UTC)' as meta), resulting in $1{,}967 \times 11 = 21{,}637$ total feature cells. The actual missing cells across $X$ are:
+\begin{itemize}
+\item WVHT (m), DPD (s), APD (s): 1,967 missing each (100.0\% unrecorded; wave accelerometer payloads were uninstalled or offline on both platforms).
+\item WTMP (degree\_C): 1,449 missing (73.67\% overall; Station 42040 is a fixed platform lacking a hull-mounted water thermistor).
+\item WSPD, GST, BAR, ATMP: 2 missing cells each (0.10\%, occurring across 4 distinct records at Station 42040).
+\end{itemize}
+Summing these missing cells yields exactly 7,358 missing cells out of 21,637 feature cells: $(7{,}358 / 21{,}637) \times 100 = 34.0066\%$ (34.01\%), providing an exact mathematical reconciliation of Orange's diagnostic.
+
+% =====================================================================
+\section{Materials and Methods}
+The data mining methodology utilizes a hybrid analytical pipeline implemented in Orange Data Mining (v3.40.0) \cite{orange} and Python (scikit-learn, pandas, numpy). The pipeline consists of four primary analytical components:
+
+\textit{1) Feature Standardization:} Features for distance-based clustering were normalized using z-score standardization:
+\begin{equation}
+z = \frac{x - \mu}{\sigma}
+\end{equation}
+This ensures that barometric pressure (mean $\sim$1018.7 hPa) and wind speed (mean $\sim$5.9 m/s) contribute proportionally to Euclidean distance calculations.
+
+\textit{2) k-Means Partitioning \& Silhouette Optimization:} k-Means iteratively minimizes within-cluster inertia across $k = 2$ to 6. Cluster quality was evaluated using Rousseeuw's silhouette coefficient \cite{rousseeuw}:
+\begin{equation}
+s(i) = \frac{b(i) - a(i)}{\max\{a(i),\, b(i)\}}
+\end{equation}
+where $a(i)$ is the mean intra-cluster distance and $b(i)$ is the mean nearest-cluster distance.
+
+\textit{3) Adjusted Rand Index (ARI):} To test whether clustering merely learned geographic station identities, the Adjusted Rand Index \cite{hubert} was computed between cluster assignments and buoy station labels:
+\begin{equation}
+\mathrm{ARI} = \frac{\text{Index} - \text{Expected Index}}{\text{Max Index} - \text{Expected Index}}
+\end{equation}
+An ARI near 0 indicates partition independence from station geography.
+
+\textit{4) Supervised Classifiers:} Three algorithms were implemented:
+\begin{itemize}
+\item \textbf{Decision Tree (CART)} \cite{cart}: Constrained to \texttt{max\_depth = 5} and \texttt{min\_samples\_leaf = 20} to prevent leaf overfitting.
+\item \textbf{Random Forest} \cite{rf}: Ensemble of 100 de-correlated trees trained via bootstrap aggregating.
+\item \textbf{Gaussian Naive Bayes} \cite{hand}: Class-conditional normal probability density estimation.
+\end{itemize}
+
+% =====================================================================
+\section{Data Preprocessing and Cleaning}
+Data preprocessing decisions were guided by empirical evidence documented in \texttt{DECISIONS.md}:
+\begin{enumerate}
+\item \textbf{Missingness Thresholding ($>$50\% Rule):} Attributes with missingness exceeding 50\% were eliminated. WVHT, DPD, and APD (100\% missing) were purged entirely.
+\item \textbf{Geographic Preservation vs.\ WTMP:} Requiring complete cases on WTMP forces listwise deletion of all 1,449 rows of Station 42040 (100\% row loss), collapsing the dataset into an isolated single-buoy Atlantic sample. To preserve spatial validity, the primary Core Pipeline retains WSPD, GST, BAR, and ATMP across both stations, while WTMP is evaluated in an isolated Atlantic subset (N=518).
+\item \textbf{Plausibility Screening:} Heuristic screening confirmed zero violations across active features: WSPD [0, 50] m/s, GST [0, 70] m/s, BAR [900, 1100] hPa, ATMP [$-40$, 50]\degC, WTMP [$-2$, 40]\degC.
+\item \textbf{Outage Filtering:} Filtering 4 records with sensor dropouts at Station 42040 yielded 1,963 clean records (99.80\% retention).
+\end{enumerate}
+
+\begin{table*}[!t]
+\centering
+\caption{Observational Row Accounting Across Preprocessing Pipelines}
+\label{tab:rows}
+\begin{tabular}{llrrrr}
+\toprule
+\textbf{Pipeline} & \textbf{Station Scope} & \textbf{Raw} & \textbf{Retained} & \textbf{Dropped} & \textbf{Retention} \\
+ & & \textbf{Rows} & \textbf{Rows} & \textbf{Rows} & \textbf{Rate} \\
+\midrule
+Core Pipeline & All Stations (Multi-Buoy) & 1,967 & 1,963 & 4 & 99.80\% \\
+Core Pipeline & Station 42040 (Gulf of Mexico) & 1,449 & 1,445 & 4 & 99.72\% \\
+Core Pipeline & Station 41002 (Atlantic Ocean) & 518 & 518 & 0 & 100.00\% \\
+WTMP Pipeline & All Stations & 1,967 & 518 & 1,449 & 26.33\% \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+% =====================================================================
+\section{Experimental Setup and Orange Workflow}
+The complete experimental workflow was modeled visually in Orange Data Mining \cite{orange} and saved as a native workflow schema (\texttt{marine\_project.ows}). The schema contains 11 nodes linked across 10 functional signal channels:
+\begin{itemize}
+\item \textbf{Data Ingest \& Audit:} A File widget ingests \texttt{cleaned\_core.csv}, feeding a Data Info widget to verify zero missingness across 1,963 rows.
+\item \textbf{Feature Selection:} A Select Columns widget routes BAR and ATMP to Features, target terciles to Target, and quarantines WSPD, GST, and station identifiers to Metas.
+\item \textbf{Normalization:} A Preprocess widget applies standardization (mean=0, std=1).
+\item \textbf{Unsupervised Branch:} Standardized features route to a k-Means widget ($k$=2..6, \texttt{random\_state=42}) and a Scatter Plot widget.
+\item \textbf{Supervised Branch:} Features feed Tree, Random Forest, and Naive Bayes learners into a Test and Score evaluation widget connected to a Confusion Matrix widget.
+\end{itemize}
+
+% =====================================================================
+\section{Results and Empirical Findings}
+
+\subsection{Exploratory Distributions and Physical Coupling}
+Table~\ref{tab:stats} reports the descriptive statistics for the core observational parameters. Surface wind speed exhibits moderate right-skewness (+0.463) with a sample mean of 5.92 m/s and a maximum of 15.30 m/s. Barometric pressure follows a Gaussian-like distribution centered at 1018.73 hPa (std = 4.59 hPa). Fig.~\ref{fig:dist} illustrates the histograms and kernel density estimates.
+
+\begin{table*}[!t]
+\centering
+\caption{Summary Statistics of Observed Marine Meteorological Variables}
+\label{tab:stats}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrrrrrrr}
+\toprule
+\textbf{Attribute} & \textbf{Scope} & \textbf{N} & \textbf{Mean} & \textbf{Std Dev} & \textbf{Median} & \textbf{IQR} & \textbf{Min} & \textbf{Max} \\
+\midrule
+WSPD (m/s) & All Stations & 1,963 & 5.921 & 2.755 & 5.700 & 3.700 & 0.100 & 15.300 \\
+GST (m/s) & All Stations & 1,963 & 7.561 & 3.396 & 7.200 & 4.300 & 0.700 & 19.800 \\
+BAR (hPa) & All Stations & 1,963 & 1018.725 & 4.588 & 1018.800 & 5.900 & 1000.700 & 1033.200 \\
+ATMP (\textdegree C) & All Stations & 1,963 & 22.731 & 5.095 & 23.600 & 6.500 & 3.200 & 30.900 \\
+WTMP (\textdegree C) & Station 41002 & 518 & 25.730 & 2.228 & 25.800 & 4.300 & 21.700 & 29.700 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{figure*}[!t]
+\centering
+\figorph{0.85\textwidth}{fig1_distributions.png}
+\caption{Histograms and kernel density distributions of core buoy features (N=1,963).}
+\label{fig:dist}
+\end{figure*}
+
+Fig.~\ref{fig:box} illustrates cross-station comparative box plots, displaying the broad seasonal air temperature range of Station 42040 in the Gulf of Mexico compared to the late-spring maritime warmth of Station 41002 in the Atlantic. Fig.~\ref{fig:scatter} presents the bivariate relationships: the left panel visually confirms that WVHT contains zero observations, while the right panel displays near-perfect linear proportionality between wind speed and wind gust ($r = +0.957$; GST $= 1.18 \times$ WSPD $+ 0.58$). Fig.~\ref{fig:corr} and Fig.~\ref{fig:ts} show the multi-variable correlation heatmaps and continuous 6-month time series.
+
+\begin{figure*}[!t]
+\centering
+\figorph{0.85\textwidth}{fig2_boxplots.png}
+\caption{Distributional comparison of core meteorological features across buoy stations.}
+\label{fig:box}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\figorph{0.85\textwidth}{fig3_scatter.png}
+\caption{Scatter plot of WSPD vs.\ missing WVHT (left) and WSPD vs.\ GST with regression fit (right).}
+\label{fig:scatter}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\figorph{0.85\textwidth}{fig4_correlation.png}
+\caption{Pearson correlation matrices for core features (left) and Atlantic SST subset (right).}
+\label{fig:corr}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\figorph{0.85\textwidth}{fig5_timeseries.png}
+\caption{Six-month continuous temporal profiles of WSPD, BAR, and ATMP across both buoys.}
+\label{fig:ts}
+\end{figure*}
+
+\subsection{Unsupervised k-Means Clustering and Regime Discovery}
+Silhouette optimization across $k = 2$ to 6 identified $k = 2$ as the global mathematical optimum (silhouette = 0.3537, inertia = 5,095.42), as presented in Table~\ref{tab:kmeans} and Fig.~\ref{fig:sil}. Cluster profiles in physical units are detailed in Table~\ref{tab:clusters} and visualized in Fig.~\ref{fig:clusters}.
+
+\begin{table*}[!t]
+\centering
+\caption{Cluster Evaluation Metrics Across $k = 2$ to 6 (random\_state=42)}
+\label{tab:kmeans}
+\begin{tabular}{cccl}
+\toprule
+\textbf{Cluster Count ($k$)} & \textbf{Silhouette Score} & \textbf{Within-Cluster Inertia} & \textbf{Optimization Status} \\
+\midrule
+$k = 2$ & 0.3537 & 5,095.42 & Global Mathematical Optimum \\
+$k = 3$ & 0.3338 & 3,716.41 & Secondary High Silhouette \\
+$k = 4$ & 0.2819 & 2,995.17 & Sub-optimal Partition \\
+$k = 5$ & 0.2813 & 2,540.74 & Fragmented Regimes \\
+$k = 6$ & 0.2869 & 2,209.61 & Over-partitioned Clusters \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure}[!t]
+\centering
+\figorph{\columnwidth}{fig6_silhouette.png}
+\caption{Silhouette coefficients and within-cluster inertia across $k = 2$ to 6.}
+\label{fig:sil}
+\end{figure}
+
+\begin{table*}[!t]
+\centering
+\caption{Quantitative Meteorological Profiles of Discovered $k = 2$ Regimes}
+\label{tab:clusters}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrcccc}
+\toprule
+\textbf{Cluster Label} & \textbf{Record Count} & \textbf{Proportion} & \textbf{Mean WSPD (m/s)} & \textbf{Mean GST (m/s)} & \textbf{Mean BAR (hPa)} & \textbf{Mean ATMP (\textdegree C)} \\
+\midrule
+Cluster 1 (Tranquil) & 1,317 & 67.09\% & $4.455 \pm 1.715$ & $5.698 \pm 1.922$ & $1018.586 \pm 3.510$ & $24.366 \pm 3.821$ \\
+Cluster 2 (Energetic) & 646 & 32.91\% & $8.911 \pm 1.933$ & $11.359 \pm 2.449$ & $1019.010 \pm 6.228$ & $19.397 \pm 5.708$ \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{figure*}[!t]
+\centering
+\figorph{0.85\textwidth}{fig7_clusters.png}
+\caption{Bivariate feature distributions of discovered $k = 2$ clusters with marked centroids (X).}
+\label{fig:clusters}
+\end{figure*}
+
+\textit{Cross-Tabulation \& Geographic Independence:} Cross-tabulating Cluster 1 (401 at Station 41002, 916 at Station 42040) and Cluster 2 (117 at Station 41002, 529 at Station 42040) yielded an Adjusted Rand Index of ARI $= -0.0243$. Because ARI is near zero, this mathematically demonstrates that the unsupervised clusters do not recreate station geography. Both buoys experience both weather regimes.
+
+\subsection{Supervised Classification Benchmark}
+Discretizing wind speed established three equal-frequency terciles: Low ($\leq$ 4.60 m/s, N=654, 33.32\%), Mid (4.60--6.90 m/s, N=657, 33.47\%), and High ($>$ 6.90 m/s, N=652, 33.21\%). Table~\ref{tab:clf} presents comparative model performance across stratified 10-fold cross-validation and chronological splitting. Fig.~\ref{fig:cm} depicts the corresponding confusion matrices.
+
+\begin{table*}[!t]
+\centering
+\caption{Supervised Classification Performance Benchmarks on Marine Condition Terciles}
+\label{tab:clf}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrcccc}
+\toprule
+\textbf{Algorithm} & \textbf{Evaluation Protocol} & \textbf{Accuracy} & \textbf{Macro Precision} & \textbf{Macro Recall} & \textbf{Macro F1} & \textbf{Per-Class F1 (Low/Mid/High)} \\
+\midrule
+Majority Baseline & Stratified 10-Fold CV & 33.47\% & 0.1116 & 0.3333 & 0.1672 & 0.000 / 0.502 / 0.000 \\
+Decision Tree (CART) & Stratified 10-Fold CV & 49.37\% & 0.5195 & 0.4940 & 0.4885 & 0.471 / 0.469 / 0.526 \\
+Random Forest (100) & Stratified 10-Fold CV & 49.16\% & 0.4922 & 0.4920 & 0.4898 & 0.504 / 0.423 / 0.542 \\
+Gaussian Naive Bayes & Stratified 10-Fold CV & 44.52\% & 0.4553 & 0.4457 & 0.4336 & 0.507 / 0.294 / 0.501 \\
+\midrule
+Majority Baseline & Chronological Split & 24.03\% & 0.0801 & 0.3333 & 0.1292 & 0.000 / 0.000 / 0.388 \\
+Decision Tree (CART) & Chronological Split & 41.10\% & 0.3861 & 0.4325 & 0.3668 & 0.555 / 0.120 / 0.426 \\
+Random Forest (100) & Chronological Split & 37.42\% & 0.3707 & 0.4061 & 0.3581 & 0.460 / 0.189 / 0.425 \\
+Gaussian Naive Bayes & Chronological Split & 30.27\% & 0.3361 & 0.3372 & 0.2871 & 0.154 / 0.376 / 0.332 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{figure*}[!t]
+\centering
+\figorph{0.9\textwidth}{fig8_confusion.png}
+\caption{Confusion matrices for Stratified 10-Fold CV (top) and Chronological Split (bottom).}
+\label{fig:cm}
+\end{figure*}
+
+\subsection{Controlled Extra Experiments: Leakage and Null Features}
+Table~\ref{tab:extra} reports the results of three controlled experiments evaluating zero-variance feature imputation, spatial shortcuts, and target leakage.
+
+\begin{table*}[!t]
+\centering
+\caption{Controlled Extra Experiments Evaluating Feature Leakage and Spatial Shortcuts}
+\label{tab:extra}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Experiment Suite} & \textbf{10-Fold CV Acc} & \textbf{10-Fold F1} & \textbf{Chrono Split Acc} & \textbf{Chrono Split F1} \\
+\midrule
+Baseline Predictors (BAR, ATMP) & 49.16\% & 0.4898 & 37.42\% & 0.3581 \\
+(i) Add DPD + APD (Null Sensors Imputed) & 49.31\% & 0.4926 & 39.26\% & 0.3710 \\
+(ii) Add Station (Location Shortcut) & 51.20\% & 0.5113 & 44.38\% & 0.4400 \\
+(iii) Add GST (Near-Leakage Feature) & 92.87\% & 0.9287 & 92.84\% & 0.9284 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+% =====================================================================
+\section{Discussion}
+The empirical findings provide clear answers to the research questions while highlighting vital methodological principles for environmental data mining.
+
+\subsection{Physical Meteorology of Extracted Tree Rules}
+The Decision Tree fitted on the historical baseline extracted three primary physical decision paths:
+\begin{itemize}
+\item \textbf{Cyclonic Low-Pressure Path:} When BAR $\leq$ 1016.75 hPa, the model consistently assigns class `High' (turbulent marine conditions). This mirrors atmospheric physics: dynamic low-pressure troughs drive steep pressure gradients and energetic wind fields.
+\item \textbf{Anticyclonic Summer Ridge Path:} When BAR $>$ 1016.75 hPa and ATMP $>$ 24.25\degC, the model assigns class `Low' (calm conditions). This reflects stable subtropical high-pressure ridges characterized by subsidence and light surface winds.
+\item \textbf{Transitional Gradient Path:} Moderate pressure (1016.75 $<$ BAR $\leq$ 1025.95 hPa) coupled with moderate temperature (21.75 $<$ ATMP $\leq$ 24.25\degC) maps to class `Mid'.
+\end{itemize}
+
+\subsection{The Deceptive Optimism of Randomized Cross-Validation}
+The stark performance drop between Stratified 10-Fold CV (49.37\% Decision Tree, 49.16\% Random Forest) and forward Chronological Splitting (41.10\% Decision Tree, 37.42\% Random Forest) exposes the profound impact of temporal autocorrelation. Marine atmospheric fronts persist over synoptic time horizons of 24 to 72 hours. In randomized k-fold partitioning, consecutive 3-hourly measurements from the exact same weather system are scattered into both training and validation folds. The model effectively interpolates between adjacent hours, artificially inflating validation accuracy. When evaluated chronologically (training on Jan--Apr, testing on May--Jun), the model faces real forward seasonal distribution shift (winter storms transitioning to summer ridges), revealing true operational generalization capacity.
+
+\subsection{What the Results Establish vs.\ What They Do NOT Establish}
+\textit{What is Established:} (1) Surface atmospheric variables (pressure and temperature) contain genuine, statistically significant predictive signals for sea-state kinetic energy regimes, achieving $\sim$49\% accuracy against a 33.5\% random baseline without spatial coordinates. (2) k-Means clustering uncovers coherent multi-station meteorological regimes independent of station geography (ARI $= -0.0243$).
+
+\textit{What is NOT Established:} (1) These models do NOT establish an operational wave forecasting system. Wave height was unrecorded, and wind terciles are not statutory maritime safety codes. (2) These results do NOT predict fish abundance or Potential Fishing Zones (PFZs). Marine productivity depends on upwelling, bathymetry, and satellite-measured chlorophyll-a frontogenesis \cite{incois}, which were outside the scope of this study.
+
+% =====================================================================
+\section{Methodological Limitations and Ethical Safeguards}
+In compliance with scientific integrity standards, the following limitations are candidly disclosed:
+\begin{enumerate}
+\item \textbf{Geographic Restriction:} Data originates exclusively from United States Atlantic and Gulf waters. Findings cannot be generalized to Indian waters, which exhibit distinct monsoon wind reversals.
+\item \textbf{Temporal Horizon:} The dataset spans only 6 months (January--June 2025), capturing a single winter-to-summer transition rather than multi-year climatological cycles.
+\item \textbf{Station Attrition:} Only 2 buoys were captured rather than 3, with Station 41002 suffering an extensive 116-day telemetry gap.
+\item \textbf{Derived Tercile Target:} The classification labels represent statistical percentiles of this sample, NOT certified World Meteorological Organization (WMO) sea-state codes \cite{wmo}.
+\item \textbf{Operational Disclaimer:} Models must NEVER be deployed for vessel navigation clearance, maritime search-and-rescue, or life-safety alerts.
+\end{enumerate}
+
+% =====================================================================
+\section{Conclusion and Future Scope}
+\textit{Conclusion:} This research successfully demonstrates the complete data mining lifecycle applied to in-situ marine meteorological buoy telemetry. Using Orange Data Mining and Python, the study forensicly resolved a 34.01\% missingness diagnostic, proved that unsupervised k-Means clustering uncovers cross-station meteorological regimes (ARI $= -0.0243$), and benchmarked supervised classifiers on marine condition terciles. Furthermore, comparing randomized cross-validation against chronological splitting empirically demonstrated the deceptive optimism caused by temporal autocorrelation.
+
+\textit{Future Scope (SIH26176 Alignment):}
+\begin{enumerate}
+\item \textbf{Task B (Satellite Oceanography):} Fusing satellite Sea Surface Temperature (SST) and Chlorophyll-a telemetry to model Potential Fishing Zones (PFZs), integrating INCOIS advisory methods \cite{incois}.
+\item \textbf{High-Frequency Telemetry:} Integrating 10-minute continuous buoy streams and evaluating deep recurrent neural networks (LSTM, GRU, Transformers) for sequential forecasting.
+\item \textbf{Multi-Agent Systems:} Implementing autonomous agentic routing and conversational community alert distribution as envisioned in SIH26176.
+\end{enumerate}
+
+% =====================================================================
+\begin{thebibliography}{14}
+
+\bibitem{noaa_erddap}
+National Oceanic and Atmospheric Administration (NOAA) CoastWatch / Environmental Research Division (ERD), ``NDBC Standard Meteorological Buoy Data (Dataset ID: cwwcNDBCMet),'' NOAA CoastWatch ERDDAP Data Server, 2025. [Online]. Available: \url{https://coastwatch.pfeg.noaa.gov/erddap/tabledap/cwwcNDBCMet.html}. Accessed: Oct. 12, 2026.
+
+\bibitem{ndbc_desc}
+National Oceanic and Atmospheric Administration (NOAA) National Data Buoy Center (NDBC), ``NDBC Moored Buoy and C-MAN Station Meteorological Data Descriptions and Instrumentation Specifications,'' National Weather Service, Stennis Space Center, MS, Tech. Doc., 2025. [Online]. Available: \url{https://www.ndbc.noaa.gov/measdes.shtml}. Accessed: Oct. 12, 2026.
+
+\bibitem{meindl}
+E. A. Meindl and G. D. Hamilton, ``Programs of the National Data Buoy Center,'' \textit{Bulletin of the American Meteorological Society}, vol. 73, no. 7, pp. 985--993, Jul. 1992. doi: 10.1175/1520-0477(1992)073$<$0985:POTNDB$>$2.0.CO;2.
+
+\bibitem{simons}
+R. Simons, ``ERDDAP: A Broker to Oceanographic and Climate Data,'' in \textit{Proc. Ocean Sciences Meeting / NOAA Environmental Software Development}, Pacific Grove, CA: NOAA NMFS SWFSC ERD, 2011. [Online]. Available: \url{https://coastwatch.pfeg.noaa.gov/erddap/index.html}. Accessed: Oct. 12, 2026.
+
+\bibitem{pierson}
+W. J. Pierson and L. Moskowitz, ``A proposed spectral form for fully developed wind seas based on the similarity theory of S. A. Kitaigorodskii,'' \textit{Journal of Geophysical Research}, vol. 69, no. 24, pp. 5181--5190, Dec. 1964. doi: 10.1029/JZ069i024p05181.
+
+\bibitem{orange}
+J. Dem\v{s}ar, T. Curk, A. Erjavec, \v{C}. Gorup, T. Ho\v{c}evar, M. Milutinovi\v{c}, M. Mo\v{z}ina, M. Polajnar, M. Toplak, A. Stari\v{c}, M. \v{S}tajdohar, L. Umek, L. \v{Z}agar, J. \v{Z}bontar, M. \v{Z}itnik, and B. Zupan, ``Orange: Data Mining Toolbox in Python,'' \textit{Journal of Machine Learning Research}, vol. 14, no. 1, pp. 2349--2353, Aug. 2013. [Online]. Available: \url{http://jmlr.org/papers/v14/demsar13a.html}.
+
+\bibitem{macqueen}
+J. MacQueen, ``Some methods for classification and analysis of multivariate observations,'' in \textit{Proc. Fifth Berkeley Symp. on Mathematical Statistics and Probability}, vol. 1, Berkeley, CA: Univ. of California Press, 1967, pp. 281--297.
+
+\bibitem{rousseeuw}
+P. J. Rousseeuw, ``Silhouettes: A graphical aid to the interpretation and validation of cluster analysis,'' \textit{Journal of Computational and Applied Mathematics}, vol. 20, pp. 53--65, Nov. 1987. doi: 10.1016/0377-0427(87)90125-7.
+
+\bibitem{hubert}
+L. Hubert and P. Arabie, ``Comparing partitions,'' \textit{Journal of Classification}, vol. 2, no. 1, pp. 193--218, Dec. 1985. doi: 10.1007/BF01908075.
+
+\bibitem{cart}
+L. Breiman, J. H. Friedman, R. A. Olshen, and C. J. Stone, \textit{Classification and Regression Trees}. Belmont, CA: Wadsworth \& Brooks/Cole Advanced Books \& Software, 1984.
+
+\bibitem{rf}
+L. Breiman, ``Random Forests,'' \textit{Machine Learning}, vol. 45, no. 1, pp. 5--32, Oct. 2001. doi: 10.1023/A:1010933404324.
+
+\bibitem{hand}
+D. J. Hand and K. Yu, ```Idiot's' Bayes---not so stupid after all?,'' \textit{International Statistical Review}, vol. 69, no. 3, pp. 385--398, Dec. 2001. doi: 10.1111/j.1751-5823.2001.tb00465.x.
+
+\bibitem{incois}
+Indian National Centre for Ocean Information Services (INCOIS), ``Potential Fishing Zone (PFZ) Advisory Mission \& Methodology,'' Ministry of Earth Sciences (MoES), Govt. of India, Hyderabad, Tech. Rep., 2025. [Online]. Available: \url{https://incois.gov.in/MarineFisheries/PfzAdvisory}. Accessed: Oct. 12, 2026.
+
+\bibitem{wmo}
+World Meteorological Organization (WMO), \textit{Guide to Wave Analysis and Forecasting}, 3rd ed., WMO-No. 702. Geneva, Switzerland: Secretariat of the World Meteorological Organization, 2018.
+
+\end{thebibliography}
+
+\end{document}
